@@ -280,6 +280,8 @@ As preferências ficam em `~/.local/state/kortex/settings.json` e são recarrega
 
 O arquivo guarda ainda `themeWallpapers` (o papel de parede de cada tema), `monitorRules` (as telas confirmadas no widget de tela) e `appUsage` (o uso do lançador). O próprio shell os mantém; não é preciso editá-los.
 
+**Opções extras de uma tela.** Cada regra de `monitorRules` tem o modo, a posição e a escala (`"DP-1": "2560x1440@165,0x0,1.25"`). Para ligar algo que o widget de tela não oferece, acrescente pares `chave,valor` depois da escala, como na sintaxe antiga do Hyprland: `"2560x1440@165,0x0,1.25,bitdepth,10"` liga a cor em 10 bits e `,vrr,2` o VRR só em tela cheia. As chaves aceitas são os campos do `hl.monitor`: `bitdepth`, `vrr`, `cm`, `icc`, `transform`, `sdr_eotf`, `sdrbrightness`, `sdrsaturation`, `sdr_min_luminance`, `sdr_max_luminance`, `min_luminance`, `max_luminance`, `max_avg_luminance`, `supports_hdr` e `supports_wide_color`; outras são ignoradas. O widget mantém esses pares quando você troca a resolução, a taxa ou a escala. Eles passam a valer na próxima confirmação no widget ou depois de copiar a regra para o `monitors.lua` e recarregar o Hyprland.
+
 ## 6. Levando o tema a outros programas
 
 A cada troca de tema são gerados em `~/.local/state/kortex/`:
