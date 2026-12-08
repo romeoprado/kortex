@@ -6,12 +6,28 @@ import qs.widgets
 // Rede (Wi-Fi ou cabo). O clique abre o painel com a conexão em uso (endereços e dados da sessão)
 // e as redes Wi-Fi. Nele, o clique conecta ou desconecta e o direito esquece uma rede salva. O
 // clique direito no ícone abre o editor de conexões (modules/network/NetworkSettings.qml).
+// No cartão da conexão, clicar num endereço (IP, gateway, DNS, MAC, cada IPv6) o copia. O cartão e
+// a lista de redes se recolhem pelo cabeçalho, como o Tailscale; o estado fica salvo nas
+// Configurações (netInfoExpanded, netListExpanded).
 BarButton {
     id: root
     required property string screenName
 
     readonly property var net: Network.active
     property bool tsExpanded: false   // lista de dispositivos do Tailscale aberta
+
+    // Endereço recém-copiado do cartão da conexão, como "rótulo|valor": o rótulo do bloco vira "Copiado"
+    property string copied: ""
+    function copyValue(label, value) {
+        Network.copy(value)
+        copied = label + "|" + value
+        infoCopiedReset.restart()
+    }
+    Timer {
+        id: infoCopiedReset
+        interval: 1400
+        onTriggered: root.copied = ""
+    }
     icon: Network.wiredName !== "" && !net ? Icons.ethernet : Icons.wifi
     color: (net || Network.wiredName !== "") ? Theme.fg : Theme.fgDim
     active: popup.visible
@@ -20,17 +36,45 @@ BarButton {
         else Popups.toggle("network", screenName)
     }
 
+    // Largura do painel: o bastante para o MAC caber numa linha no seu cartão (meia largura) e cada
+    // endereço IPv6 numa linha no dele (largura inteira). Margens: 14 do painel + 12 do quadro da
+    // conexão, dos dois lados (52), e 9 dentro de cada cartão (18); entre os cartões, 6.
+    readonly property var ipv6Lines: (Network.current?.ipv6 ?? "").split(", ").filter(s => s !== "")
+    TextMetrics {
+        id: macText
+        font.family: Theme.font
+        font.pixelSize: Theme.textSmall
+        text: Network.current?.mac ?? ""
+    }
+    TextMetrics {
+        id: ipv6Text
+        font.family: Theme.font
+        font.pixelSize: Theme.textSmall
+        text: root.ipv6Lines.reduce((a, b) => b.length > a.length ? b : a, "")
+    }
+    // os dados da conexão chegam com o painel já aberto: a janela só muda de tamanho reposicionada
+    onPopupWidthChanged: {
+        _lastWidth = popupWidth
+        if (popup.visible) Qt.callLater(() => popup.anchor.updateAnchor())
+    }
+    // Sem a conexão lida (painel fechado), fica a última largura: a próxima abertura já vem nela
+    property int _lastWidth: 340
+    readonly property int popupWidth: !Network.current ? _lastWidth : Math.max(340,
+        Math.ceil(2 * (macText.advanceWidth + 18) + 6 + 52 + 2),
+        Math.ceil(ipv6Text.advanceWidth + 18 + 52 + 2))
+
     BarPopup {
         id: popup
         target: root
         popupId: "network"
         screenName: root.screenName
-        panelWidth: 340
+        panelWidth: root.popupWidth
         onWantedChanged: {
             if (wanted) {
                 Network.error = ""
                 Tailscale.error = ""
                 root.tsExpanded = false
+                root.copied = ""
                 Network.rescan()
             }
         }
@@ -87,66 +131,85 @@ BarButton {
                 width: parent.width - 24
                 spacing: 10
 
-                RowLayout {
+                // Cabeçalho: o clique recolhe ou abre os blocos de dados
+                MouseArea {
+                    id: infoHead
                     Layout.fillWidth: true
-                    spacing: 10
+                    implicitHeight: infoHeadRow.implicitHeight
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Settings.data.netInfoExpanded = !Settings.data.netInfoExpanded
 
-                    // Ícone num círculo tingido do acento
-                    Rectangle {
-                        implicitWidth: 34
-                        implicitHeight: 34
-                        radius: 17
-                        color: Qt.alpha(Theme.accent, 0.16)
+                    RowLayout {
+                        id: infoHeadRow
+                        anchors.fill: parent
+                        spacing: 10
+
+                        // Ícone num círculo tingido do acento
+                        Rectangle {
+                            implicitWidth: 34
+                            implicitHeight: 34
+                            radius: 17
+                            color: Qt.alpha(Theme.accent, 0.16)
+                            Icon {
+                                anchors.centerIn: parent
+                                text: info.wifi ? Icons.wifi : Icons.ethernet
+                                color: Theme.accent
+                                size: Theme.iconSize + 2
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            Text {
+                                Layout.fillWidth: true
+                                text: info.c ? info.c.name || info.c.device : ""
+                                color: Theme.fgBright
+                                font.family: Theme.font
+                                font.pixelSize: Theme.textBody
+                                font.bold: true
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: info.c ? info.c.device + " · " + (info.wifi ? "Wi-Fi" : "Cabo") : ""
+                                color: Theme.fgDim
+                                font.family: Theme.font
+                                font.pixelSize: Theme.textSmall
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        // Sinal do Wi-Fi em uso
+                        Rectangle {
+                            visible: info.wifi && root.net !== null
+                            implicitWidth: signalText.implicitWidth + 16
+                            implicitHeight: signalText.implicitHeight + 6
+                            radius: height / 2
+                            color: Qt.alpha(Theme.accent, 0.16)
+                            Text {
+                                id: signalText
+                                anchors.centerIn: parent
+                                text: root.net ? root.net.signal + "%" : ""
+                                color: Theme.accent
+                                font.family: Theme.font
+                                font.pixelSize: Theme.textSmall
+                                font.bold: true
+                            }
+                        }
+
+                        // recolhe ou abre os blocos de dados (o cabeçalho fica)
                         Icon {
-                            anchors.centerIn: parent
-                            text: info.wifi ? Icons.wifi : Icons.ethernet
-                            color: Theme.accent
-                            size: Theme.iconSize + 2
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-                        Text {
-                            Layout.fillWidth: true
-                            text: info.c ? info.c.name || info.c.device : ""
-                            color: Theme.fgBright
-                            font.family: Theme.font
-                            font.pixelSize: Theme.textBody
-                            font.bold: true
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: info.c ? info.c.device + " · " + (info.wifi ? "Wi-Fi" : "Cabo") : ""
-                            color: Theme.fgDim
-                            font.family: Theme.font
-                            font.pixelSize: Theme.textSmall
-                            elide: Text.ElideRight
-                        }
-                    }
-
-                    // Sinal do Wi-Fi em uso
-                    Rectangle {
-                        visible: info.wifi && root.net !== null
-                        implicitWidth: signalText.implicitWidth + 16
-                        implicitHeight: signalText.implicitHeight + 6
-                        radius: height / 2
-                        color: Qt.alpha(Theme.accent, 0.16)
-                        Text {
-                            id: signalText
-                            anchors.centerIn: parent
-                            text: root.net ? root.net.signal + "%" : ""
-                            color: Theme.accent
-                            font.family: Theme.font
-                            font.pixelSize: Theme.textSmall
-                            font.bold: true
+                            text: Settings.data.netInfoExpanded ? Icons.up : Icons.down
+                            color: infoHead.containsMouse ? Theme.fg : Theme.fgDim
+                            size: Theme.iconSize
                         }
                     }
                 }
 
                 GridLayout {
+                    visible: Settings.data.netInfoExpanded
                     Layout.fillWidth: true
                     columns: 2
                     columnSpacing: 6
@@ -162,21 +225,37 @@ BarButton {
                                 { icon: Icons.ipAddress, label: "IP", value: c.ip },
                                 { icon: Icons.gateway, label: "Gateway", value: c.gateway },
                                 { icon: Icons.dns, label: "DNS", value: c.dns },
-                                { icon: Icons.mac, label: "MAC", value: c.mac }
+                                { icon: Icons.mac, label: "MAC", value: c.mac, oneLine: true }
                             ]
-                            if (c.ipv6) rows.push({ icon: Icons.ipv6, label: "IPv6", value: c.ipv6, wide: true })
+                            // um endereço IPv6 por linha
+                            if (c.ipv6) rows.push({ icon: Icons.ipv6, label: "IPv6", value: root.ipv6Lines.join("\n"), wide: true })
                             return rows
                         }
 
                         Rectangle {
                             id: tileBox
                             required property var modelData
+                            readonly property var d: modelData
+                            // os endereços se copiam com um clique (o IPv6, linha por linha); os contadores, não
+                            readonly property bool copyable: !d.traffic && !d.wide && !!d.value
+                            readonly property bool justCopied: root.copied.startsWith(d.label + "|")
+                            property bool lineHovered: false   // mouse sobre uma linha do IPv6
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1   // colunas iguais
-                            Layout.columnSpan: tileBox.modelData.wide ? 2 : 1
+                            Layout.columnSpan: d.wide ? 2 : 1
                             implicitHeight: tile.implicitHeight + 14
                             radius: Theme.radiusSmall
-                            color: Theme.bg
+                            color: tileMouse.containsMouse ? Qt.tint(Theme.bg, Qt.alpha(Theme.accent, 0.10)) : Theme.bg
+                            Behavior on color { ColorAnimation { duration: Motion.ms(160) } }
+
+                            MouseArea {
+                                id: tileMouse
+                                anchors.fill: parent
+                                enabled: tileBox.copyable
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.copyValue(tileBox.d.label, tileBox.d.value)
+                            }
 
                             ColumnLayout {
                                 id: tile
@@ -186,28 +265,63 @@ BarButton {
                                 spacing: 2
 
                                 RowLayout {
+                                    Layout.fillWidth: true
                                     spacing: 5
                                     Icon {
-                                        text: tileBox.modelData.icon
+                                        text: tileBox.d.icon
                                         color: Theme.accent
                                         size: Theme.fontSize
                                     }
                                     Text {
-                                        text: tileBox.modelData.label
-                                        color: Theme.fgDim
+                                        Layout.fillWidth: true
+                                        text: tileBox.justCopied ? "Copiado" : tileBox.d.label
+                                        color: tileBox.justCopied ? Theme.accent : Theme.fgDim
                                         font.family: Theme.font
                                         font.pixelSize: Theme.textSmall
                                     }
+                                    Icon {
+                                        // opacidade, e não visible: o espaço fica reservado e nada pula
+                                        opacity: (tileMouse.containsMouse || tileBox.lineHovered) && !tileBox.justCopied ? 1 : 0
+                                        text: Icons.copy
+                                        color: Theme.fgDim
+                                        size: Theme.fontSize
+                                    }
                                 }
                                 Text {
+                                    visible: !tileBox.d.wide
                                     Layout.fillWidth: true
-                                    text: tileBox.modelData.traffic === "rx" ? Network.bytes(Network.sessionRx)
-                                        : tileBox.modelData.traffic === "tx" ? Network.bytes(Network.sessionTx)
-                                        : tileBox.modelData.value || "—"
+                                    text: tileBox.d.traffic === "rx" ? Network.bytes(Network.sessionRx)
+                                        : tileBox.d.traffic === "tx" ? Network.bytes(Network.sessionTx)
+                                        : tileBox.d.value || "—"
                                     color: Theme.fg
                                     font.family: Theme.font
                                     font.pixelSize: Theme.textSmall
-                                    wrapMode: Text.Wrap
+                                    // o MAC nunca quebra (o painel alarga para ele caber)
+                                    wrapMode: tileBox.d.oneLine ? Text.NoWrap : Text.Wrap
+                                }
+                                // IPv6: um endereço por linha, nunca quebrado; o clique copia o da linha
+                                Repeater {
+                                    model: tileBox.d.wide ? root.ipv6Lines : []
+
+                                    MouseArea {
+                                        id: v6
+                                        required property string modelData
+                                        readonly property bool justCopied: root.copied === "IPv6|" + modelData
+                                        Layout.fillWidth: true
+                                        implicitHeight: v6Text.implicitHeight
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onContainsMouseChanged: tileBox.lineHovered = containsMouse
+                                        onClicked: root.copyValue("IPv6", modelData)
+
+                                        Text {
+                                            id: v6Text
+                                            text: v6.modelData
+                                            color: v6.justCopied ? Theme.accent : v6.containsMouse ? Theme.fgBright : Theme.fg
+                                            font.family: Theme.font
+                                            font.pixelSize: Theme.textSmall
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -253,11 +367,70 @@ BarButton {
             }
         }
 
+        // Cabeçalho da lista de redes Wi-Fi: quantas foram achadas; o clique recolhe ou abre a lista
+        MouseArea {
+            id: listHead
+            visible: Network.hasWifi && Network.wifiEnabled
+            readonly property bool expandable: Network.networks.length > 0
+            Layout.fillWidth: true
+            implicitHeight: listHeadRow.implicitHeight + 12
+            hoverEnabled: true
+            cursorShape: expandable ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: if (expandable) Settings.data.netListExpanded = !Settings.data.netListExpanded
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.radiusSmall
+                color: listHead.expandable && listHead.containsMouse ? Theme.bgAlt : "transparent"
+            }
+
+            RowLayout {
+                id: listHeadRow
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                spacing: 10
+
+                Icon {
+                    text: Icons.wifiFind
+                    color: Theme.accent
+                    size: Theme.iconSize
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+                    Text {
+                        text: "Redes Wi-Fi"
+                        color: Theme.fg
+                        font.family: Theme.font
+                        font.pixelSize: Theme.textBody
+                        font.bold: true
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        readonly property int n: Network.networks.length
+                        text: n === 0 ? (Network.scanning ? "Buscando…" : "Nenhuma rede encontrada ainda")
+                            : n === 1 ? "1 rede encontrada" : n + " redes encontradas"
+                        color: Theme.fgDim
+                        font.family: Theme.font
+                        font.pixelSize: Theme.textSmall
+                        elide: Text.ElideRight
+                    }
+                }
+                Icon {
+                    visible: listHead.expandable
+                    text: Settings.data.netListExpanded ? Icons.up : Icons.down
+                    color: Theme.fgDim
+                    size: Theme.iconSize
+                }
+            }
+        }
+
         Text {
             Layout.fillWidth: true
             // Sem placa Wi-Fi não há aviso: o painel mostra só a conexão em uso
-            visible: Network.hasWifi && (!Network.wifiEnabled || Network.networks.length === 0)
-            text: !Network.wifiEnabled ? "Wi-Fi desligado." : "Nenhuma rede encontrada ainda."
+            visible: Network.hasWifi && !Network.wifiEnabled
+            text: "Wi-Fi desligado."
             color: Theme.fgDim
             font.family: Theme.font
             font.pixelSize: Theme.textBody
@@ -266,7 +439,7 @@ BarButton {
 
         ListView {
             id: list
-            visible: Network.wifiEnabled && Network.networks.length > 0
+            visible: Network.wifiEnabled && Network.networks.length > 0 && Settings.data.netListExpanded
             Layout.fillWidth: true
             implicitHeight: Math.min(contentHeight, 300)
             clip: true

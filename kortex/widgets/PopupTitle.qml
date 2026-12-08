@@ -62,7 +62,7 @@ ColumnLayout {
                         color: root.clickable && hit.containsMouse ? Theme.accent : root.titleColor
                         font.family: Theme.titleFont
                         font.pixelSize: Theme.textTitle
-                        font.bold: true
+                        font.weight: Theme.titleWeight
                         elide: Text.ElideRight
                     }
 

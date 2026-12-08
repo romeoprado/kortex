@@ -9,6 +9,9 @@ import Quickshell.Io
 // Cidade preenchida → geocodificação do Open-Meteo ("Cidade" ou "Cidade, Estado/País").
 // Cidade vazia      → localização aproximada pelo IP (ipinfo.io).
 // Depois de achar as coordenadas, uma segunda chamada traz o tempo atual e os 7 dias.
+// Atualiza a cada 30 min. Se uma busca falhar por rede ou serviço fora do ar (o Open-Meteo às vezes
+// responde 503, "overloaded", ou passa dos 15 s), tenta de novo mais cedo: 1, 2, 5, 10 e depois a
+// cada 15 min até dar certo. Cidade não encontrada não se repete (tentar de novo não muda nada).
 Singleton {
     id: root
 
@@ -28,6 +31,19 @@ Singleton {
     property var updated: null
 
     property bool _again: false   // mudança de cidade durante uma busca em andamento
+
+    // Nova tentativa depois de falha (minutos, um por falha seguida; a última se repete)
+    readonly property var retryMinutes: [1, 2, 5, 10, 15]
+    property int _failures: 0
+    property var retryAt: null   // hora da próxima tentativa (null = nenhuma marcada)
+
+    function _retryLater() {
+        const min = retryMinutes[Math.min(_failures, retryMinutes.length - 1)]
+        _failures++
+        backoff.interval = min * 60 * 1000
+        backoff.restart()
+        retryAt = new Date(Date.now() + backoff.interval)
+    }
 
     function refresh() {
         if (locator.running || forecaster.running) {
@@ -62,9 +78,11 @@ Singleton {
         return { icon: Icons.cloud, text: "" }
     }
 
-    function fail(msg) {
+    // transient: falha de rede ou do serviço, que vale tentar de novo daqui a pouco
+    function fail(msg, transient) {
         error = msg
         loading = false
+        if (transient) _retryLater()
         finish()
     }
 
@@ -112,7 +130,7 @@ Singleton {
                 }
             }
         } catch (e) {
-            fail("Resposta inválida do serviço de localização")
+            fail("Resposta inválida do serviço de localização", true)
             return
         }
         location = label
@@ -151,8 +169,12 @@ Singleton {
             ready = true
             error = ""
             updated = new Date()
+            _failures = 0
+            backoff.stop()
+            retryAt = null
         } catch (e) {
             error = "Resposta inválida do serviço de clima"
+            _retryLater()
         }
     }
 
@@ -163,7 +185,7 @@ Singleton {
             onStreamFinished: if (locatorOut.text.length > 0) root.located(locatorOut.text)
         }
         onExited: code => {
-            if (code !== 0 || locatorOut.text.length === 0) root.fail("Sem resposta do serviço de localização")
+            if (code !== 0 || locatorOut.text.length === 0) root.fail("Sem resposta do serviço de localização", true)
         }
     }
 
@@ -174,7 +196,10 @@ Singleton {
             onStreamFinished: if (forecastOut.text.length > 0) root.parse(forecastOut.text)
         }
         onExited: code => {
-            if (code !== 0) root.error = "Sem resposta do Open-Meteo"
+            if (code !== 0) {
+                root.error = "Sem resposta do Open-Meteo"
+                root._retryLater()
+            }
             root.loading = false
             root.finish()
         }
@@ -197,5 +222,14 @@ Singleton {
         id: retry
         interval: 300
         onTriggered: root.refresh()
+    }
+
+    // nova tentativa depois de falha (ver _retryLater)
+    Timer {
+        id: backoff
+        onTriggered: {
+            root.retryAt = null
+            root.refresh()
+        }
     }
 }

@@ -22,7 +22,7 @@ Os singletons de `services/` só nascem no primeiro acesso. Por isso o `Componen
 | `modules/notifications/NotificationToasts.qml` | `PanelWindow` | Overlay | `kortex-notifications` | não | sempre (visível com avisos) |
 | `modules/osd/OsdWindow.qml` | `PanelWindow` sem área de clique | Overlay | `kortex-osd` | não | sempre (visível durante o aviso) |
 
-As janelas com `OverlayPanel` são o lançador, o seletor de temas, as Configurações, o editor de rede, a senha do Wi-Fi, a cidade do clima, teclado e idioma, os menus de captura e de gravação e as duas janelas de salvar. Cada uma fica dentro de um `LazyLoader`, então só existe enquanto está aberta e começa do zero a cada vez.
+As janelas com `OverlayPanel` são o lançador, o seletor de temas, as Configurações, o editor de rede, a senha do Wi-Fi, a cidade do clima, teclado e idioma, os menus de captura e de gravação, as duas janelas de salvar, o Gerenciador de Processos e as Tarefas. Cada uma fica dentro de um `LazyLoader`, então só existe enquanto está aberta e começa do zero a cada vez.
 
 Os namespaces importam: `services/HyprSync.qml` usa as regras de camada do Hyprland para dar a animação de cada uma (as janelas crescem do centro, a barra e o carrossel deslizam, os avisos e a camada de clique fora não têm animação do Hyprland) e para desfocar o que fica por trás das translúcidas.
 
@@ -57,7 +57,7 @@ Todo item é um `widgets/BarButton.qml`. Ele trata o realce, o espaço entre íc
 | `Settings` | preferências persistidas, ordem da barra, utilitários de execução | `~/.local/state/kortex/settings.json` (`FileView` + `JsonAdapter`) |
 | `Theme` | paleta, fontes e métricas, catálogo de temas e papéis de parede, Matugen | `list-themes.sh`, `list-wallpapers.sh`, `matugen-generate.sh`, `theme-apply.sh`, `gio trash`, `rm`, `mv` |
 | `Motion` | parâmetros das animações (Qt e Hyprland) | `Settings` |
-| `HyprSync` | o que as Configurações aplicam ao Hyprland ao vivo (atalhos, animações, regras das camadas, desfoque dos painéis, borda e cantos das janelas), e o aviso quando o Hyprland ainda usa o `hyprland.conf` | `hyprctl eval` (Lua) |
+| `HyprSync` | o que as Configurações aplicam ao Hyprland ao vivo (atalhos, animações, regras das camadas, desfoque dos painéis, borda e cantos das janelas, mouse e touchpad), e o aviso quando o Hyprland ainda usa o `hyprland.conf` | `hyprctl eval` (Lua) |
 | `Popups` | estado das janelas e painéis | |
 | `Icons` | nomes dos ícones (Material Symbols) e a fonte | `fonts/MaterialSymbolsOutlined.ttf` |
 | `Notifs` | servidor de notificações, avisos flutuantes, `flash()` do próprio Kortex | `NotificationServer` |
@@ -71,7 +71,9 @@ Todo item é um `widgets/BarButton.qml`. Ele trata o realce, o espaço entre íc
 | `SystemStats` | CPU, RAM, GPU, discos e temperaturas | `/proc` (a cada 2 s), `gpu-stats.sh`, `disk-stats.sh`, `sensors.sh` |
 | `Weather` | tempo atual e 7 dias | `curl` no Open-Meteo e no ipinfo.io (a cada 30 min) |
 | `Media` | player MPRIS em destaque | `Mpris` |
-| `Updates` | pacotes com versão nova | `checkupdates` (a cada 10 min) |
+| `Updates` | pacotes com versão nova | `checkupdates` (a cada 10 min e ao fim de cada transação do pacman, pelo `/var/log/pacman.log`) |
+| `Input` | mouse e touchpad: as escolhas das Configurações (que o `HyprSync` aplica) e os valores em uso | `hyprctl getoption`, `hyprctl devices` |
+| `Tasks` | tarefas e lembretes (a notificação sai pelo `notify-send`, com os botões Concluir e Adiar) | `tasks.json` (`FileView` + `JsonAdapter`), `notify-send` |
 | `Apps` | terminal, explorador e navegador padrão | `DesktopEntries`, `xdg-mime`, `apps-apply.sh` |
 | `TerminalStyle` | opacidade e desfoque do Kitty | `terminal-apply.sh` |
 | `KeepAwake` | Manter Acordado (o `IdleInhibitor` fica na barra) | |
@@ -124,6 +126,7 @@ Estado do Kortex, em `~/.local/state/kortex/`:
 | `apps.sh` | `apps-apply.sh` | `open-app.sh` |
 | `theme.name`, `current-theme` | `theme-apply.sh` | `sddm-setup.sh`, o usuário |
 | `network-sessions.json` | `Network` | `Network` |
+| `tasks.json` | `Tasks` | `Tasks` |
 | `gnome-original.txt` | `gnome-setup.sh` | `gnome-setup.sh --remove` |
 | `firefox-off` | `firefox-setup.sh --remove` (e apagado pelo `firefox-setup.sh` sem opções) | `firefox-setup.sh --auto` |
 
@@ -169,7 +172,9 @@ Variáveis só para teste: `KORTEX_GNOME_NO_GSETTINGS=1` (pula o `gsettings`), `
 | `themes` | `toggle`, `wallpapers`, `matugen`, `set <nome>`, `randomWallpaper`, `carousel` |
 | `notifications` | `clear`, `toggleDnd` |
 | `keyboard` | `next`, `prev`, `set <posição>`, `settings`, `language` |
-| `settings` | `toggle`, `open <página>` (`appearance`, `animations`, `bar`, `apps`, `power`, `general`, `about`) |
+| `settings` | `toggle`, `open <página>` (`appearance`, `animations`, `bar`, `input`, `apps`, `power`, `general`, `about`), `search <texto>` |
+| `quick` | `toggle` (Painel Rápido, no monitor em foco) |
+| `tasks` | `toggle`, `add <texto>` (com o lembrete depois de `@`) |
 | `screenshot`, `record`, `processes`, `keepAwake` | `toggle` |
 | `osd` | `locks` (chamado pelos atalhos `non_consuming` de Caps Lock e Num Lock que o HyprSync cria) |
 

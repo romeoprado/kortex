@@ -5,8 +5,9 @@ import Quickshell
 import Quickshell.Io
 
 // Atualizações pendentes dos repositórios oficiais, pelo `checkupdates` (pacote pacman-contrib), que
-// consulta uma cópia do banco do pacman sem precisar de senha. Confere ao iniciar e a cada 10 minutos.
-// Sem o checkupdates, o item não aparece.
+// consulta uma cópia do banco do pacman sem precisar de senha. Confere ao iniciar, a cada 10 minutos e
+// logo depois de cada transação do pacman (a atualização aberta pela barra, um pacman ou yay rodado à
+// mão), que é notada pelo log do pacman. Sem o checkupdates, o item não aparece.
 Singleton {
     id: root
 
@@ -15,9 +16,11 @@ Singleton {
     property var packages: []          // [{ name, from, to }]
     property double lastCheck: 0       // ms
     readonly property int count: packages.length
+    property bool _again: false        // pedido chegou com a consulta em andamento: repete ao terminar
 
     function check() {
-        if (!available || proc.running) return
+        if (!available) return
+        if (proc.running) { _again = true; return }
         checking = true
         proc.running = true
     }
@@ -25,8 +28,6 @@ Singleton {
     // Abre o terminal com a atualização completa; o terminal espera Enter para fechar
     function upgrade() {
         Settings.runInTerminal(["bash", "-c", "sudo pacman -Syu; echo; read -rp 'Pressione Enter para fechar.'"])
-        recheck.left = 15
-        recheck.restart()
     }
 
     Process {
@@ -58,6 +59,10 @@ Singleton {
             root.checking = false
             if (code === 2) root.packages = []
             if (code !== 1) root.lastCheck = Date.now()
+            if (root._again) {
+                root._again = false
+                root.check()
+            }
         }
     }
 
@@ -68,16 +73,37 @@ Singleton {
         onTriggered: root.check()
     }
 
-    // depois de abrir a atualização no terminal, confere de novo de tempos em tempos (uma vez por
-    // minuto, por 15 minutos) para o número baixar quando ela terminar
+    // O pacman escreve no log a cada transação (inclusive o -Sy e as do yay/paru, que passam por ele);
+    // o checkupdates usa --logfile /dev/null, então a própria consulta não dispara outra. O arquivo
+    // não é lido (preload: false): só a notificação de mudança interessa.
+    FileView {
+        path: "/var/log/pacman.log"
+        preload: false
+        printErrors: false
+        watchChanges: root.available
+        onFileChanged: settle.restart()
+    }
+
+    // Uma atualização escreve no log por minutos: espera ele ficar quieto e o pacman soltar a trava
+    // do banco antes de conferir, senão a lista sairia pela metade. Uma trava esquecida (pacman que
+    // caiu no meio) não segura a consulta por mais de 10 minutos.
     Timer {
-        id: recheck
-        property int left: 15
-        interval: 60 * 1000
-        repeat: true
-        onTriggered: {
+        id: settle
+        property int waits: 0
+        interval: 3000
+        onTriggered: if (!lock.running) lock.running = true
+    }
+
+    Process {
+        id: lock
+        command: ["test", "-e", "/var/lib/pacman/db.lck"]
+        onExited: code => {
+            if (code === 0 && ++settle.waits < 200) {
+                settle.restart()
+                return
+            }
+            settle.waits = 0
             root.check()
-            if (--left <= 0) stop()
         }
     }
 }

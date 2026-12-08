@@ -10,6 +10,8 @@ Item {
     id: root
 
     default property alias content: column.data
+    // a coluna com as linhas, percorrida pela busca das Configurações
+    readonly property Item contentColumn: column
 
     // Controle com o foco do teclado na janela. O clique do mouse não dá foco aos botões, então isto
     // só muda com o Tab ou ao clicar num campo de texto.
@@ -31,6 +33,31 @@ Item {
         if (to === flick.contentY) return
         glide.to = to
         glide.restart()
+    }
+
+    // Resultado da busca: rola até `item` e o realça por um instante. Espera a página aparecer e a
+    // animação de entrada começar (troca de página), então a posição já é a final.
+    function highlight(item) {
+        if (!item) return
+        _target = item
+        highlightDelay.restart()
+    }
+    property Item _target: null
+
+    Timer {
+        id: highlightDelay
+        interval: 60
+        onTriggered: {
+            const item = root._target
+            if (!item) return
+            root.reveal(item)
+            const p = item.mapToItem(column, 0, 0)
+            flash.x = -8
+            flash.y = p.y - 4
+            flash.width = column.width + 16
+            flash.height = item.height + 8
+            flashAnim.restart()
+        }
     }
 
     onFocusItemChanged: reveal(focusItem)
@@ -62,6 +89,27 @@ Item {
             id: column
             width: flick.width
             spacing: 14
+        }
+
+        // Realce do resultado da busca (por cima da linha, quase transparente). A borda é um
+        // GradientBorder, que não borra em escala fracionária. O esmaecer segue o Motion; a pausa
+        // não, porque é o tempo de ver qual linha é (com as animações desligadas o realce aparece e
+        // some na hora, mas fica o mesmo tempo à vista).
+        GradientBorder {
+            id: flash
+            z: 5
+            opacity: 0
+            radius: Theme.radiusSmall
+            borderWidth: 1
+            color: Theme.accent
+            fill: Qt.alpha(Theme.accent, 0.22)
+
+            SequentialAnimation {
+                id: flashAnim
+                NumberAnimation { target: flash; property: "opacity"; to: 1; duration: Motion.ms(140); easing.type: Easing.OutQuad }
+                PauseAnimation { duration: 900 }
+                NumberAnimation { target: flash; property: "opacity"; to: 0; duration: Motion.ms(600); easing.type: Easing.InQuad }
+            }
         }
     }
 

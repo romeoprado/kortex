@@ -60,6 +60,7 @@ Singleton {
             property string animWindows: "popin"       // abertura das janelas: "popin" | "slide" | "gnomed"
             property string animWorkspaces: "horizontal"   // troca de área de trabalho: "horizontal" | "vertical" | "fade"
             property string wallpaperTransition: "iris"    // troca do papel de parede: "fade" | "circle" | "iris" | "ink" | "tiles" | "scan" | "glitch"
+            property bool animEcoOff: true             // no modo de energia Economia, as animações ficam pausadas
 
             // Barra
             property string barPosition: "top"      // "top" | "bottom"
@@ -82,6 +83,11 @@ Singleton {
             property bool recordSystemAudio: true  // gravação de tela: som do computador
             property bool recordMicrophone: false  // gravação de tela: microfone (com o som do sistema, misturados)
 
+            // Painel de rede: o cartão da conexão em uso e a lista de redes Wi-Fi abertos ou recolhidos
+            // (o cabeçalho de cada um continua à vista)
+            property bool netInfoExpanded: true
+            property bool netListExpanded: true
+
             // Widget Recursos: o que aparece na barra
             property bool statsCpu: true
             property bool statsMem: true
@@ -98,10 +104,12 @@ Singleton {
             property string fileManager: ""   // id do .desktop, sem o sufixo; vazio = o padrão do sistema
             property string browser: ""       // idem
             property string titleFont: ""     // fonte dos títulos dos painéis; vazio = Iosevka Fixed SmBd Ex
+            property int titleWeight: 700     // peso dos títulos: 400 regular, 500 médio, 600 seminegrito, 700 negrito
             property string audioApp: "pavucontrol"
             property string lockCommand: "pidof hyprlock || hyprlock"
             property var monitorRules: ({})   // { "DP-1": "2560x1440@165,0x0,1.6" }, confirmadas no widget de tela
             property var keyboard: ({})       // { layouts: [{ layout, variant }], options }; vazio = o que o Hyprland já usa
+            property var input: ({})          // mouse e touchpad (ver services/Input.qml); chave ausente = o valor do hyprland.lua
 
             // Lançador
             property var appUsage: ({})
@@ -122,7 +130,7 @@ Singleton {
     readonly property var barDefaultLayout: ({
         left: ["stats", "updates"],
         center: ["clock", "weather"],
-        right: ["media", "tray", "keyboard", "bluetooth", "network", "audio", "display", "notifications", "energy", "power"]
+        right: ["media", "tray", "keyboard", "bluetooth", "network", "audio", "display", "notifications", "energy", "quick", "power"]
     })
     function barLayout() {
         const saved = adapter.barLayout || {}
@@ -211,10 +219,10 @@ Singleton {
     // Volta aos padrões o que a janela de Configurações controla (menos tema, papel de parede e aplicativos)
     function resetAppearance() {
         applyBatch([
-            ["mainFont", ""], ["titleFont", ""], ["fontSize", 13], ["radius", 6], ["borderWidth", 2],
+            ["mainFont", ""], ["titleFont", ""], ["titleWeight", 700], ["fontSize", 13], ["radius", 6], ["borderWidth", 2],
             ["hyprSyncAppearance", false], ["panelOpacity", 100], ["panelBlur", true], ["terminalOpacity", 85], ["terminalBlur", true], ["barPosition", "top"], ["barStyle", "full"], ["barBorder", true],
             ["animations", true], ["animIntensity", "elegant"], ["animSpeed", "normal"], ["animWindows", "popin"],
-            ["animWorkspaces", "horizontal"], ["wallpaperTransition", "iris"],
+            ["animWorkspaces", "horizontal"], ["wallpaperTransition", "iris"], ["animEcoOff", true],
             ["workspaceCount", 5],
             ["barItems", ({})], ["barLayout", ({})], ["barFloatingOrder", []], ["use24h", true], ["powerActions", ({})], ["powerConfirm", true], ["toastSeconds", 6]
         ])

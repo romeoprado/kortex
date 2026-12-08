@@ -253,6 +253,11 @@ Singleton {
         return (i === 0 || n >= 100 ? Math.round(n) : Theme.decimal(n, 1)) + " " + units[i]
     }
 
+    // copia um endereço do painel para a área de transferência
+    function copy(text) {
+        if (text) Quickshell.execDetached(["wl-copy", "--", text])
+    }
+
     function rescan() {
         scanning = true
         Quickshell.execDetached(["nmcli", "device", "wifi", "rescan"])

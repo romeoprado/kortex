@@ -21,18 +21,27 @@ Item {
 
     // Na flutuante, cada área é uma bolinha: a atual no acento, as com janela num fundo discreto.
     readonly property bool pill: Theme.barFloating
-    readonly property int cell: pill ? 26 : 24
-    readonly property real markWidth: pill ? cell - 4 : 14
+    readonly property int cell: cellFor(pill)
+    readonly property real markWidth: markWidthFor(pill)
     readonly property bool markShown: activeId >= 1 && activeId <= count
+    // As medidas saem destas funções, e não das propriedades acima, dentro de place(): ela roda em
+    // onActiveIdChanged/onPillChanged, e ali as propriedades derivadas ainda podem ter o valor antigo.
+    // Na partida isso deixava a marca sem largura (markShown ainda falso com a área já conhecida) ou com
+    // as medidas da barra inteira (14 de largura) na altura da flutuante: a bolinha deformada.
+    function cellFor(p) { return p ? 26 : 24 }
+    function markWidthFor(p) { return p ? cellFor(p) - 4 : 14 }
     // pontas da marca, animadas separadamente
     property real edgeL: 0
     property real edgeR: 0
     property int hoverId: -1   // área sob o mouse (os fundos ficam numa fileira separada dos cliques)
 
     function place(instant) {
-        if (!markShown) return
-        const l = (activeId - 1) * cell + (cell - markWidth) / 2
-        const r = l + markWidth
+        const n = Math.max(1, Math.min(10, Settings.data.workspaceCount))
+        if (activeId < 1 || activeId > n) return
+        const c = cellFor(Theme.barFloating)
+        const w = markWidthFor(Theme.barFloating)
+        const l = (activeId - 1) * c + (c - w) / 2
+        const r = l + w
         if (instant || !Motion.enabled || edgeR === edgeL) {
             animL.stop(); animR.stop()
             edgeL = l; edgeR = r

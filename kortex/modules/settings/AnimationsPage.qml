@@ -19,6 +19,16 @@ SettingsPage {
     }
 
     SettingRow {
+        title: "Pausar no modo Economia"
+        keywords: "bateria energia economia desempenho"
+        dimmed: !Settings.data.animations || !Energy.profilesAvailable
+        Toggle {
+            checked: Settings.data.animEcoOff
+            onToggled: v => Settings.data.animEcoOff = v
+        }
+    }
+
+    SettingRow {
         title: "Intensidade"
         dimmed: !Motion.enabled
         Segmented {

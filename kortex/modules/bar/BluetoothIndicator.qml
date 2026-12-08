@@ -50,7 +50,8 @@ BarButton {
             subtitle: !root.adapter ? "Sem adaptador"
                 : !root.on ? "Desligado"
                 : root.connectedCount > 0
-                    ? root.connectedCount + (root.connectedCount === 1 ? " dispositivo conectado" : " dispositivos conectados")
+                    // curto: ao lado de Buscar e do interruptor, "1 dispositivo conectado" saía cortado
+                    ? root.connectedCount + (root.connectedCount === 1 ? " conectado" : " conectados")
                     : "Ligado"
             PlainButton {
                 visible: root.on
@@ -233,7 +234,11 @@ BarButton {
             }
         }
 
+        // Quebra a linha e ocupa só a largura do painel: sem isso, o texto (mais largo que o painel)
+        // alargava a coluna inteira e empurrava o botão de ligar, a bateria e o próprio texto para fora.
         Text {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
             visible: root.on && root.devices.some(d => d.paired)
             text: "Botão direito sobre um pareado para esquecê-lo."
             color: Theme.fgDim

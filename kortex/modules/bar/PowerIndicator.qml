@@ -38,7 +38,7 @@ BarButton {
     readonly property string tagText: confirming !== "" ? confirmText : tagIndex >= 0 ? actions[tagIndex].text : ""
     FontMetrics { id: tagMetrics; font.family: Theme.font; font.pixelSize: Theme.textSmall }
     FontMetrics { id: tagBoldMetrics; font.family: Theme.font; font.pixelSize: Theme.textSmall; font.bold: true }
-    FontMetrics { id: titleMetrics; font.family: Theme.titleFont; font.pixelSize: Theme.textTitle; font.bold: true }
+    FontMetrics { id: titleMetrics; font.family: Theme.titleFont; font.pixelSize: Theme.textTitle; font.weight: Theme.titleWeight }
     // Cabeçalho mais largo possível: ícone, "Sessão" e a maior etiqueta (nome de ação ou confirmação)
     readonly property real headerWidth: {
         void tagMetrics.font   // refaz a conta quando a fonte muda

@@ -22,6 +22,8 @@ import qs.modules.settings
 import qs.modules.osd
 import qs.modules.screenshot
 import qs.modules.processes
+import qs.modules.tasks
+import Quickshell.Hyprland
 
 ShellRoot {
     Wallpaper {}
@@ -48,13 +50,16 @@ ShellRoot {
     RecordMenu {}
     RecordSave {}
     ProcessManager {}
+    TasksWindow {}
 
     // Atalhos via IPC (use no hyprland.lua, com hl.bind e hl.dsp.exec_cmd):
     //   qs -c kortex ipc call launcher toggle
     //   qs -c kortex ipc call themes toggle | wallpapers | matugen | set <nome> | randomWallpaper | carousel
     //   qs -c kortex ipc call notifications clear | toggleDnd
     //   qs -c kortex ipc call keyboard next | prev | set <posição> | settings | language
-    //   qs -c kortex ipc call settings toggle | open <appearance|animations|bar|apps|power|general|about>
+    //   qs -c kortex ipc call settings toggle | open <appearance|animations|bar|input|apps|power|general|about> | search <texto>
+    //   qs -c kortex ipc call quick toggle            (Painel Rápido, no monitor em foco)
+    //   qs -c kortex ipc call tasks toggle | add "texto @15:30"
     //   qs -c kortex ipc call screenshot toggle
     //   qs -c kortex ipc call record toggle
     //   qs -c kortex ipc call processes toggle
@@ -116,6 +121,19 @@ ShellRoot {
         function toggle(): void { Popups.toggleProcesses() }
     }
 
+    // Painel Rápido: abre o painel do item da barra no monitor em foco (o item precisa estar visível)
+    IpcHandler {
+        target: "quick"
+        function toggle(): void { Popups.toggle("quick", Hyprland.focusedMonitor?.name ?? "") }
+    }
+
+    // Tarefas com lembrete (services/Tasks.qml)
+    IpcHandler {
+        target: "tasks"
+        function toggle(): void { Popups.toggleTasks() }
+        function add(text: string): void { Tasks.add(text) }
+    }
+
     IpcHandler {
         target: "keepAwake"
         function toggle(): void { KeepAwake.toggle() }
@@ -128,6 +146,7 @@ ShellRoot {
             else Popups.openSettings()
         }
         function open(page: string): void { Popups.openSettings(page) }
+        function search(query: string): void { Popups.openSettingsSearch(query) }
     }
 
     // Garante que os serviços de fundo iniciem junto com o shell
@@ -140,5 +159,7 @@ ShellRoot {
         TerminalStyle.percent
         Apps.terminals
         Energy.batteries
+        Tasks.pendingCount   // lembretes vencidos saem mesmo sem abrir a janela
+        Input.hasTouchpad
     }
 }

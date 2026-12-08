@@ -8,6 +8,11 @@ ColumnLayout {
 
     property string text: ""
 
+    // lido pela busca das Configurações (uma seção também é resultado)
+    readonly property string searchTitle: text
+    readonly property string searchText: ""
+    readonly property bool searchSection: true
+
     Layout.fillWidth: true
     Layout.topMargin: 6
     spacing: 5
@@ -17,7 +22,7 @@ ColumnLayout {
         color: Theme.accent
         font.family: Theme.titleFont
         font.pixelSize: Theme.textLarge
-        font.bold: true
+        font.weight: Theme.titleWeight
     }
 
     Rectangle {
