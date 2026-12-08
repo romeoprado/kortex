@@ -11,11 +11,22 @@ import Quickshell.Io
 // Só o que foi confirmado é gravado em ~/.local/state/kortex/monitors.lua, que o
 // hyprland.lua carrega (dofile): assim a escolha sobrevive a um reload e ao relogin.
 // As regras ficam no settings.json no formato "2560x1440@165,0x0,1.6" (modo, posição e escala).
+// Depois da escala podem vir pares "chave,valor", como na sintaxe antiga do Hyprland
+// ("2560x1440@165,0x0,1.6,bitdepth,10,vrr,2"). O widget não mexe neles: só troca modo e
+// escala e os repete em toda regra que manda ou grava, para que os 10 bits, o VRR ou o HDR
+// ligados à mão não se percam quando a resolução muda.
 Singleton {
     id: root
 
     readonly property var scales: [1, 1.25, 1.6]
     readonly property int confirmSeconds: 15
+
+    // Campos do hl.monitor aceitos nos pares extras (HL.MonitorSpec em
+    // /usr/share/hypr/stubs/hl.meta.lua). A chave entra no código Lua sem aspas, por isso
+    // só passa o que está nesta lista; uma chave desconhecida é ignorada.
+    readonly property var extraKeys: ["bitdepth", "vrr", "cm", "icc", "transform", "sdr_eotf",
+        "sdrbrightness", "sdrsaturation", "sdr_min_luminance", "sdr_max_luminance",
+        "min_luminance", "max_luminance", "max_avg_luminance", "supports_hdr", "supports_wide_color"]
 
     // [{ name, description, width, height, refresh, scale, x, y,
     //    resolutions: [{ key, w, h, rates: [maior → menor] }] }]
@@ -87,17 +98,39 @@ Singleton {
     }
 
     // ── Internos ────────────────────────────────────────────────────────
-    // Regra do Hyprland: "DP-1,2560x1440@165,0x0,1.6"
+    // Regra do Hyprland: "DP-1,2560x1440@165,0x0,1.6", seguida dos pares extras que já
+    // estavam gravados para esse monitor (ver extras())
     function rule(m) {
         return m.name + "," + m.width + "x" + m.height + "@" + fmtNumber(m.refresh)
-             + "," + m.x + "x" + m.y + "," + fmtNumber(m.scale)
+             + "," + m.x + "x" + m.y + "," + fmtNumber(m.scale) + extras(m.name)
     }
 
-    // hl.monitor de uma regra "DP-1,2560x1440@165,0x0,1.6"
+    // Os pares "chave,valor" depois da escala na regra gravada do monitor, com a vírgula
+    // inicial ("" quando não há). Vêm da regra confirmada, não do estado do Hyprland,
+    // porque o hyprctl monitors não devolve tudo o que o hl.monitor aceita.
+    function extras(name) {
+        const saved = (Settings.data.monitorRules || {})[name]
+        if (!saved) return ""
+        const p = String(saved).split(",")
+        return p.length > 3 ? "," + p.slice(3).join(",") : ""
+    }
+
+    // hl.monitor de uma regra "DP-1,2560x1440@165,0x0,1.6[,chave,valor…]"
     function luaRule(r) {
         const p = r.split(",")
-        return "hl.monitor({ output = " + HyprSync.lua(p[0]) + ", mode = " + HyprSync.lua(p[1])
-             + ", position = " + HyprSync.lua(p[2]) + ", scale = " + HyprSync.lua(p[3]) + " })"
+        let out = "hl.monitor({ output = " + HyprSync.lua(p[0]) + ", mode = " + HyprSync.lua(p[1])
+                + ", position = " + HyprSync.lua(p[2]) + ", scale = " + HyprSync.lua(p[3])
+        for (let i = 4; i + 1 < p.length; i += 2) {
+            const key = p[i].trim()
+            if (extraKeys.includes(key)) out += ", " + key + " = " + _luaValue(p[i + 1].trim())
+        }
+        return out + " })"
+    }
+
+    // Número e booleano vão como estão; o resto vira string Lua entre aspas
+    function _luaValue(v) {
+        if (/^-?\d+(\.\d+)?$/.test(v) || v === "true" || v === "false") return v
+        return HyprSync.lua(v)
     }
 
     function writeConf() {

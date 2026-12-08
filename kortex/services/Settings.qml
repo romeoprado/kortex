@@ -107,7 +107,7 @@ Singleton {
             property int titleWeight: 700     // peso dos títulos: 400 regular, 500 médio, 600 seminegrito, 700 negrito
             property string audioApp: "pavucontrol"
             property string lockCommand: "pidof hyprlock || hyprlock"
-            property var monitorRules: ({})   // { "DP-1": "2560x1440@165,0x0,1.6" }, confirmadas no widget de tela
+            property var monitorRules: ({})   // { "DP-1": "2560x1440@165,0x0,1.6[,bitdepth,10,…]" }, confirmadas no widget de tela; os pares extras são preservados (ver Monitors.qml)
             property var keyboard: ({})       // { layouts: [{ layout, variant }], options }; vazio = o que o Hyprland já usa
             property var input: ({})          // mouse e touchpad (ver services/Input.qml); chave ausente = o valor do hyprland.lua
 

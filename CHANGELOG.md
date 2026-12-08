@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## Próxima versão
+
+**Correções**
+
+- **Widget de tela:** trocar a resolução, a taxa ou a escala não apaga mais as opções extras da tela. A regra de cada monitor em `monitorRules` aceita pares `chave,valor` depois da escala (`bitdepth,10`, `vrr,2`, `cm,hdr`…), que o widget repete em toda regra que aplica ou grava no `monitors.lua`. Antes, a cor em 10 bits ou o VRR postos à mão no `monitors.lua` sumiam na primeira mudança pelo widget.
+
 ## 0.4 — 2026-12-07
 
 **Novidades**
