@@ -13,6 +13,8 @@ import Quickshell.Hyprland
 //  • o desfoque atrás da barra, dos painéis, das janelas e dos avisos do Kortex, quando eles estão
 //    translúcidos (Configurações › Aparência › Painéis): uma regra de camada com nome, que o Hyprland
 //    atualiza no lugar quando ela é mandada de novo e reaplica às camadas já abertas.
+//  • mouse e touchpad (Configurações › Mouse e Touchpad, ver services/Input.qml): só as opções
+//    escolhidas lá; tirar uma escolha recarrega o Hyprland para o valor do hyprland.lua voltar.
 //  • as animações do Hyprland (Configurações › Animações, ver services/Motion.qml): janelas, áreas
 //    de trabalho, camadas e popups, reaplicadas a cada mudança. As janelas do Kortex (lançador,
 //    temas, Configurações, rede, cidade, idioma, confirmação de tela, OSD, captura de tela, processos) crescem
@@ -39,6 +41,8 @@ Singleton {
     property bool _osdBound: false   // atalhos do OSD já criados (um reload do Hyprland os apaga)
     property bool _animsSet: false   // regras de camada já aplicadas (se repetiriam a cada vez)
     property bool _blurSent: false   // o desfoque que o Hyprland tem agora (um reload volta a "sem regra")
+    property string _inputSent: ""   // o hl.config de mouse e touchpad mandado por último ("" = nenhum)
+    property var _inputKeys: []      // as chaves dele (uma que saia pede um reload)
     property var _queued: []         // instruções que chegaram com o eval anterior ainda rodando
     property bool _warned: false
 
@@ -46,7 +50,7 @@ Singleton {
     readonly property bool panelBlur: Settings.data.panelBlur && Theme.panelOpacity < 100
 
     // Janelas do Kortex feitas com OverlayPanel (e a confirmação de tela), sem o prefixo "kortex-"
-    readonly property string _windows: "themes|settings|network-settings|network-prompt|city|language|display-confirm|screenshot|screenshot-save|record|record-save|processes"
+    readonly property string _windows: "themes|settings|network-settings|network-prompt|city|language|display-confirm|screenshot|screenshot-save|record|record-save|processes|tasks"
 
     // Regras das camadas do Kortex (as curvas e velocidades vêm de Motion, ver services/Motion.qml)
     readonly property var _layerRules: [
@@ -131,6 +135,19 @@ Singleton {
             _blurSent = panelBlur
         }
         code.push(...Motion.hyprlandLua)
+        // Mouse e touchpad: uma escolha desfeita só volta ao valor do hyprland.lua com um reload
+        // (que dispara configreloaded e traz tudo de volta, inclusive as escolhas que ficaram)
+        const inputKeys = Object.keys(Input.overrides)
+        if (_inputKeys.some(k => !inputKeys.includes(k))) {
+            _inputKeys = []
+            _inputSent = ""
+            Quickshell.execDetached(["hyprctl", "reload"])
+        } else {
+            const inputLua = Input.luaConfig()
+            if (inputLua !== "" && inputLua !== _inputSent) code.push(inputLua)
+            _inputSent = inputLua
+            _inputKeys = inputKeys
+        }
         // As cores da borda das janelas não entram aqui: o theme-apply.sh as aplica ao trocar de tema e
         // grava no hyprland-colors.lua, que o hyprland.lua relê a cada reload (com hyprBorders e o alfa).
         if (syncWindows)
@@ -177,6 +194,8 @@ Singleton {
     onWindowBorderChanged: if (syncWindows) settle.restart()
     onWindowRoundingChanged: if (syncWindows) settle.restart()
     onPanelBlurChanged: settle.restart()
+    readonly property string _input: Input.luaConfig()
+    on_InputChanged: settle.restart()
 
     Timer {
         id: settle
@@ -206,6 +225,7 @@ Singleton {
                 root._osdBound = false
                 root._animsSet = false
                 root._blurSent = false
+                root._inputSent = ""
                 settle.restart()
             }
         }

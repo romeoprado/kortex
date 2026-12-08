@@ -274,6 +274,8 @@ PKGS=(
 
     # Tela, capturas, gravação de tela, área de transferência
     brightnessctl grim slurp gpu-screen-recorder wl-clipboard
+    # notify-send, para os lembretes das Tarefas
+    libnotify
 
     # Aplicativos básicos (pacman-contrib: checkupdates, para o item Atualizações da barra)
     "$TERMINAL_APP" nautilus gvfs firefox btop pciutils pacman-contrib

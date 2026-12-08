@@ -1,15 +1,25 @@
 # Histórico de versões
 
-## Em desenvolvimento (depois da 0.3)
+## 0.4 — 2026-12-07
 
 **Novidades**
 
+- **Painel Rápido** (novo item da barra, à direita, ou `qs -c kortex ipc call quick toggle`). Reúne Wi-Fi, Bluetooth, Não Perturbe, luz noturna, Manter Acordado e microfone em blocos que ligam e desligam com um clique, cada um com o estado embaixo do nome; a seta do bloco (ou o clique direito nele) abre o painel completo. Embaixo ficam o volume, o brilho, o modo de energia e as três próximas tarefas. O número ao lado do ícone conta os lembretes vencidos.
+- **Tarefas com lembrete** (pelo Painel Rápido, pelo clique direito no ícone dele ou por `qs -c kortex ipc call tasks toggle | add "texto"`). O lembrete vai no fim do texto, depois de `@` (`@15:30`, `@20m`, `@2h`, `@1d`, `@amanhã 9h`), ou por atalhos no despertador de cada tarefa. Na hora sai uma notificação urgente, que aparece mesmo com o Não Perturbe, com os botões *Concluir* e *Adiar 10 min*; um lembrete vencido com o shell fechado sai assim que ele abre. A lista fica em `~/.local/state/kortex/tasks.json`. Os avisos usam o `notify-send` (pacote `libnotify`, que o `arch-setup.sh` passa a instalar).
+- **Mouse e Touchpad** (*Configurações › Mouse e Touchpad*; `input`). Velocidade e aceleração do ponteiro, rolagem natural e velocidade da rolagem (do mouse e do touchpad, separadas), mão esquerda, tocar para clicar, tocar e arrastar, desativar ao digitar e clique pelo número de dedos. A seção do touchpad só aparece quando há um. Vale na hora pelo `hyprctl eval`, sem gravar no `hyprland.lua`; só as opções mexidas são mandadas, e *Restaurar padrões* recarrega o Hyprland para voltar aos valores dele.
+- **Busca nas Configurações** (`Ctrl+F` ou `/`, ou `qs -c kortex ipc call settings search <texto>`). Procura em todas as opções de todas as páginas, sem ligar para acentos e maiúsculas; `Enter` abre a página com a opção realçada. Uma opção nova entra na busca sozinha.
+- **Peso dos títulos** (*Configurações › Aparência*; `titleWeight`): regular, médio, seminegrito ou negrito, o padrão. Vale para os cabeçalhos dos painéis, as seções das Configurações e os números dos cartões.
+- **Animações pausadas no modo Economia** (*Configurações › Animações*; `animEcoOff`, ligado por padrão). Com o modo de energia em *Economia*, nada se anima (Hyprland e Kortex); ao sair dele, as animações voltam.
+- **Painel de rede:** clicar num endereço do cartão da conexão (IP, gateway, DNS, MAC, IPv6) o copia, e o cartão e a lista de redes se recolhem pelo cabeçalho, com o estado salvo (`netInfoExpanded`, `netListExpanded`). O painel se alarga para o MAC e o IPv6 caberem numa linha.
+- **Painel do clima:** o tempo agora em dois cartões meio a meio (ícone, temperatura e descrição; sensação, umidade e vento, com ícones). Quando o Open-Meteo não responde, o Kortex tenta de novo sozinho em 1, 2, 5 e 10 minutos e depois a cada 15, e o painel mostra a hora da próxima tentativa.
 - **Painéis translúcidos e com desfoque** (*Configurações › Aparência › Painéis*; `panelOpacity` e `panelBlur`). A opacidade abaixo de 100% deixa translúcido o fundo da barra, dos painéis, do lançador, das janelas, dos avisos e do aviso de volume e brilho, e o Hyprland desfoca o que fica por trás, como já fazia com o terminal. O padrão continua opaco. O Kortex manda a regra de camada ao vivo e a reaplica a cada recarga do Hyprland, sem gravar no `hyprland.lua`.
 - **Teclado nas Configurações.** Os controles deslizantes aceitam as setas com o foco neles (Tab), os botões de aplicativo (*Configurações › Aplicativos*) recebem o foco e respondem a Espaço e Enter, como os outros botões, e a página rola sozinha até o controle que ganhou o foco.
 - Nas Configurações, cada página surge subindo alguns pixels ao ser escolhida.
 
 **Mudanças**
 
+- **As Configurações ficam sem legendas.** Cada linha mostra só o nome da opção e o controle; as explicações em letra pequena embaixo dos nomes saíram, e os termos delas continuam valendo na busca.
+- **Atualizações:** a contagem é conferida de novo assim que termina qualquer transação do pacman (a aberta pela barra, um `pacman` ou `yay` rodado à mão), notada pelo `/var/log/pacman.log`. Antes, depois de abrir a atualização pelo painel, o Kortex só conferia de minuto em minuto por 15 minutos, e o número antigo ficava na barra quando a atualização demorava mais.
 - **Animações desligadas desligam tudo.** Os realces de botões, interruptores e itens da barra, a troca de cor da barra e o esmaecer do papel de parede ignoravam a opção e a velocidade escolhida. Agora toda duração passa pelo `Motion`: a velocidade vale para tudo e, com as animações desligadas, as mudanças são imediatas (a troca do papel de parede, que antes ainda esmaecia, também). Só continuam os indicadores de carregamento e as contagens regressivas.
 - O realce das linhas de lista (redes, fontes, dispositivos, pastas, processos) acompanha o raio dos cantos escolhido, como os botões. Com o raio em 0 ele ficava arredondado.
 - Salvar as cores do Matugen com o nome de um tema que já existe passa a ser recusado, com aviso, como ao renomear. Antes o tema existente era sobrescrito em silêncio e perdia os papéis de parede.
@@ -19,6 +29,9 @@
 
 **Correções**
 
+- **Firefox:** as cores das abas e de fora dos quadros dos sites ficam legíveis com os nomes de variáveis do Firefox 160.
+- Na partida, a marca da área de trabalho atual podia sair sem largura ou deformada na barra flutuante (as medidas eram lidas antes de serem atualizadas).
+- No painel do Bluetooth, a dica "Botão direito sobre um pareado para esquecê-lo." alargava o painel e empurrava os botões para fora; agora quebra a linha. O subtítulo encurta para "1 conectado", que antes saía cortado.
 - **Mudanças no `settings.json` podiam se perder.** Quando três ou mais opções mudavam de uma vez, a do meio voltava ao valor antigo (a gravação é em outra thread e, ao terminar, devolvia o estado anterior à memória). O caso mais visível era excluir o tema em uso: o tema apagado continuava como o tema atual e o shell caía no Morello. A gravação passa a ser síncrona, e a causa está explicada em `docs/arquitetura.md`.
 - **Salvar de novo um tema do Matugen apagava o papel de parede.** Se a imagem em uso era a da pasta do próprio tema, o script apagava a pasta antes de copiar a imagem, e ela se perdia. Agora a cópia vem antes.
 - **O `install.sh` parava sem dizer nada quando o Hyprland não estava no `PATH`**, logo depois dos primeiros avisos e sem instalar. Agora avisa e continua. O `arch-setup.sh` tinha a mesma linha.
@@ -33,6 +46,7 @@
 - Auditoria completa do código (relatório em `docs/auditoria-2026-11-13.md`), com a pesquisa de skills e de outros shells feitos com o Quickshell.
 - `dev/verificar.sh`: confere a regra de desfoque no Lua gerado, o tema do Matugen salvo duas vezes e o `install.sh` sem o Hyprland; roda o Lua do `Motion.qml` e do `HyprSync.qml` na imitação da API mesmo sem o Hyprland instalado.
 - `dev/verificar.sh` não fica mais parado esperando o teclado quando o `lua` está instalado (o teste do `user.lua` gerado lia a entrada padrão em vez do arquivo).
+- `docs/arquitetura.md`: os serviços `Input` e `Tasks`, o `tasks.json`, a janela das Tarefas e os atalhos IPC novos (`quick`, `tasks`, `settings search`).
 - `CLAUDE.md` e `docs/arquitetura.md`: a causa da perda de valores no `settings.json`, o fundo translúcido, a regra de camada com nome e a convenção das durações.
 
 ## 0.3 — 2026-11-03

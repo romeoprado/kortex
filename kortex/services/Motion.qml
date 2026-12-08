@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Services.UPower
 
 // Animações do Kortex (Configurações › Animações). Um só lugar para o que o Hyprland anima
 // (HyprSync aplica `hyprlandLua`, em Lua) e para o que o Qt anima (painéis da barra e avisos).
@@ -14,7 +15,11 @@ import Quickshell
 Singleton {
     id: root
 
-    readonly property bool enabled: Settings.data.animations
+    // Pausa no modo Economia (Configurações › Animações › Pausar no modo Economia): o modo vem do
+    // power-profiles-daemon (services/Energy.qml). Ao sair do modo, tudo volta a se animar sozinho.
+    readonly property bool ecoPaused: Settings.data.animations && Settings.data.animEcoOff
+        && Energy.profilesAvailable && Energy.profile === PowerProfile.PowerSaver
+    readonly property bool enabled: Settings.data.animations && !ecoPaused
     readonly property string intensity: Settings.data.animIntensity     // subtle | elegant | intense
     readonly property string speed: Settings.data.animSpeed             // slow | normal | fast
     readonly property string windowStyle: Settings.data.animWindows      // popin | slide | gnomed

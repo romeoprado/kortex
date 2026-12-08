@@ -28,8 +28,10 @@ Singleton {
     property bool screenshotOpen: false          // menu da captura de tela (a janela de salvar segue Screenshot.pending)
     property bool recordOpen: false              // menu da gravação de tela (a janela de salvar segue ScreenRecord.pending)
     property bool processesOpen: false           // Gerenciador de Processos
-    property string settingsPage: "appearance"  // appearance | animations | bar | apps | power | general | about
+    property bool tasksOpen: false               // Tarefas (lista com lembretes)
+    property string settingsPage: "appearance"  // appearance | animations | bar | input | apps | power | general | about
     property string languageTab: "keyboard"    // "keyboard" | "language"
+    property string settingsQuery: ""          // busca a abrir já digitada nas Configurações (IPC settings search)
 
     // Largura da barra flutuante em cada monitor (nome → px; a barra informa), para a camada
     // ClickAway recortar exatamente o espaço dela
@@ -58,6 +60,7 @@ Singleton {
         screenshotOpen = false
         recordOpen = false
         processesOpen = false
+        tasksOpen = false
     }
 
     // Clique fora de tudo: fecha o popup da barra e as janelas
@@ -133,6 +136,13 @@ Singleton {
         processesOpen = !wasOpen
     }
 
+    function toggleTasks() {
+        const wasOpen = tasksOpen
+        close()
+        _closeOverlays()
+        tasksOpen = !wasOpen
+    }
+
     function openCityPrompt() {
         close()
         _closeOverlays()
@@ -154,7 +164,7 @@ Singleton {
     }
 
     // Páginas das Configurações (as de modules/settings/KortexSettings.qml)
-    readonly property var settingsPages: ["appearance", "animations", "bar", "apps", "power", "general", "about"]
+    readonly property var settingsPages: ["appearance", "animations", "bar", "input", "apps", "power", "general", "about"]
 
     // Uma página desconhecida (erro de digitação no atalho IPC) abre a última vista: antes abria a
     // primeira, sem nenhuma marcada na lista
@@ -163,6 +173,12 @@ Singleton {
         _closeOverlays()
         if (settingsPages.includes(page)) settingsPage = page
         settingsOpen = true
+    }
+
+    function openSettingsSearch(query) {
+        settingsQuery = query || ""
+        if (settingsOpen) settingsOpen = false   // reabre para a janela pegar a busca
+        openSettings()
     }
 
     function openLanguage(tab) {

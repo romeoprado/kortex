@@ -23,6 +23,10 @@ Singleton {
     // Fonte secundária, só para títulos (cabeçalhos de painel e cartões). Usa a primeira da lista que estiver
     // instalada; sem a Iosevka (pacote ttc-iosevka), cai no Noto Sans.
     readonly property string titleFont: firstInstalled([Settings.data.titleFont, "Iosevka Fixed SmBd Ex", "Noto Sans", "Liberation Sans"], "sans-serif")
+    // Peso dos títulos (o mesmo número do CSS: 400 regular … 700 negrito), escolhido em Configurações.
+    // As fontes variáveis (Gabarito, Rubik, Google Sans Flex…) desenham cada peso de verdade; uma família de
+    // peso único, como a Iosevka Fixed SmBd Ex do padrão, fica igual nos pesos mais leves.
+    readonly property int titleWeight: Math.max(300, Math.min(900, Settings.data.titleWeight || 700))
     readonly property int fontSize: Math.max(10, Math.min(16, Settings.data.fontSize))
     readonly property int iconSize: fontSize + 2
     // Escala de texto: quatro tamanhos, todos derivados do tamanho escolhido nas Configurações

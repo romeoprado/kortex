@@ -7,7 +7,12 @@ RowLayout {
     id: root
     property string text: ""
     property bool checked: false
+    property string keywords: ""
     signal toggled(bool value)
+
+    // lido pela busca das Configurações
+    readonly property string searchTitle: text
+    readonly property string searchText: keywords
 
     Layout.fillWidth: true
 

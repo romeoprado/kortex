@@ -20,6 +20,7 @@ SettingsPage {
         { id: "display", text: "Tela" },
         { id: "notifications", text: "Notificações" },
         { id: "energy", text: "Energia" },
+        { id: "quick", text: "Painel Rápido" },
         { id: "power", text: "Sessão" }
     ]
 

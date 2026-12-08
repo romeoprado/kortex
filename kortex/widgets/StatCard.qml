@@ -45,7 +45,7 @@ Rectangle {
                 color: Theme.fgBright
                 font.family: Theme.titleFont
                 font.pixelSize: Theme.textLarge
-                font.bold: true
+                font.weight: Theme.titleWeight
                 elide: Text.ElideRight
             }
 

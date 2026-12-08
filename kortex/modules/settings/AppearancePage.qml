@@ -53,7 +53,7 @@ SettingsPage {
             color: Theme.fgBright
             font.family: Theme.titleFont
             font.pixelSize: Theme.textBody
-            font.bold: true
+            font.weight: Theme.titleWeight   // a prévia já mostra o peso escolhido logo abaixo
             elide: Text.ElideRight
         }
         PlainButton {
@@ -76,6 +76,22 @@ SettingsPage {
             fallback: Theme.titleFont
             onPicked: family => Settings.data.titleFont = family
             onCloseRequested: page.picking = ""
+        }
+    }
+
+    // Peso dos títulos: as fontes de título mais desenhadas (Gabarito, Rubik…) ficam pesadas em negrito;
+    // os pesos intermediários as deixam mais leves sem perder o destaque sobre o texto comum
+    SettingRow {
+        title: "Peso dos títulos"
+        Segmented {
+            current: Theme.titleWeight
+            model: [
+                { label: "Regular", value: 400 },
+                { label: "Médio", value: 500 },
+                { label: "Seminegrito", value: 600 },
+                { label: "Negrito", value: 700 }
+            ]
+            onPicked: v => Settings.data.titleWeight = v
         }
     }
 
@@ -130,7 +146,6 @@ SettingsPage {
 
     SettingRow {
         title: "Opacidade dos painéis"
-        description: "Fundo da barra, dos painéis, das janelas e dos avisos."
         SliderBar {
             Layout.fillWidth: false
             Layout.preferredWidth: 260

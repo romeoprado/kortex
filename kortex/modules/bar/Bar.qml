@@ -8,7 +8,7 @@ import qs.widgets
 // Barra (uma por monitor, no topo ou no fundo da tela)
 //  esquerda: lançador · áreas de trabalho · CPU/RAM · atualizações
 //  centro:   relógio/calendário · clima
-//  direita:  mídia · bandeja · teclado · bluetooth · wi-fi · som · tela · notificações · energia · sessão
+//  direita:  mídia · bandeja · teclado · bluetooth · wi-fi · som · tela · notificações · energia · painel rápido · sessão
 //
 // Dois estilos (Configurações › Barra › Estilo da barra):
 //  Inteira (padrão): de ponta a ponta, colada à borda da tela.
@@ -83,7 +83,7 @@ PanelWindow {
     readonly property var components: ({
         stats: cStats, clock: cClock, weather: cWeather, keyboard: cKeyboard, bluetooth: cBluetooth,
         network: cNetwork, audio: cAudio, display: cDisplay, notifications: cNotifications,
-        energy: cEnergy, power: cPower, updates: cUpdates, media: cMedia, tray: cTray
+        energy: cEnergy, power: cPower, updates: cUpdates, media: cMedia, tray: cTray, quick: cQuick
     })
     Component { id: cStats; StatsIndicator { screenName: bar.screenName } }
     Component { id: cClock; ClockIndicator { screenName: bar.screenName } }
@@ -99,6 +99,7 @@ PanelWindow {
     Component { id: cUpdates; UpdatesIndicator { screenName: bar.screenName } }
     Component { id: cMedia; MediaIndicator { screenName: bar.screenName } }
     Component { id: cTray; TrayIndicator { screenName: bar.screenName } }
+    Component { id: cQuick; QuickIndicator { screenName: bar.screenName } }
 
     // um item da barra; a visibilidade vem das Configurações (o relógio não se esconde)
     Component {

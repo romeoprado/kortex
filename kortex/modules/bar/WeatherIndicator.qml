@@ -3,8 +3,9 @@ import QtQuick.Layouts
 import qs.services
 import qs.widgets
 
-// Clima, com o ícone e a temperatura atual. O clique abre o tempo agora e a previsão de 7 dias. O
-// botão Cidade, no pé do painel, abre a janela de digitar o local (modules/weather/CityPrompt.qml).
+// Clima, com o ícone e a temperatura atual. O clique abre o tempo agora (temperatura e descrição;
+// ao lado, sensação, umidade e vento) e a previsão de 7 dias. O botão Cidade, no pé do painel, abre
+// a janela de digitar o local (modules/weather/CityPrompt.qml).
 BarButton {
     id: root
     required property string screenName
@@ -38,28 +39,12 @@ BarButton {
             Layout.fillWidth: true
             spacing: 12
 
-            RowLayout {
-                spacing: 14
-                Skeleton { implicitWidth: 44; implicitHeight: 44; radius: 22 }
-                ColumnLayout {
-                    spacing: 8
-                    Skeleton { implicitWidth: 110; implicitHeight: 22; delay: 120 }
-                    Skeleton { implicitWidth: 170; implicitHeight: 14; delay: 240 }
-                }
-            }
-
+            // os dois cartões do tempo agora, meio a meio
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                Repeater {
-                    model: 3
-                    Skeleton {
-                        required property int index
-                        Layout.fillWidth: true
-                        implicitHeight: 36
-                        delay: 240 + index * 120
-                    }
-                }
+                Skeleton { Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 76; delay: 120 }
+                Skeleton { Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 76; delay: 240 }
             }
 
             Repeater {
@@ -73,57 +58,107 @@ BarButton {
             }
         }
 
-        RowLayout {
-            visible: Weather.ready
-            Layout.fillWidth: true
-            spacing: 14
-
-            Icon {
-                text: Weather.icon
-                color: Theme.accent
-                size: 44
-            }
-
-            ColumnLayout {
-                spacing: 2
-                Layout.fillWidth: true
-                Text {
-                    text: Weather.temp + " °C"
-                    color: Theme.fgBright
-                    font.family: Theme.font
-                    font.pixelSize: Theme.textTitle + 6   // 24 no tamanho padrão; acompanha o tamanho do texto
-                    font.bold: true
-                }
-                Text {
-                    text: Weather.desc
-                    color: Theme.fg
-                    font.family: Theme.font
-                    font.pixelSize: Theme.textBody
-                }
-            }
-        }
-
+        // Tempo agora em dois cartões meio a meio, da mesma altura: à esquerda o ícone, a temperatura
+        // e a descrição; à direita sensação, umidade e vento
         RowLayout {
             visible: Weather.ready
             Layout.fillWidth: true
             spacing: 8
 
-            Repeater {
-                model: [
-                    { k: "Sensação", v: Weather.feels + "°" },
-                    { k: "Umidade", v: Weather.humidity + "%" },
-                    { k: "Vento", v: Weather.wind + " km/h" }
-                ]
-                // Item + Column (não ColumnLayout): um layout aninhado não se estica na linha
-                Item {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1   // 3 colunas de mesma largura
-                    implicitHeight: stat.implicitHeight
-                    Column {
-                        id: stat
-                        Text { text: modelData.k; color: Theme.fgDim; font.family: Theme.font; font.pixelSize: Theme.textSmall }
-                        Text { text: modelData.v; color: Theme.fg; font.family: Theme.font; font.pixelSize: Theme.textBody }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: 1   // metade da linha
+                implicitHeight: now.implicitHeight + 18
+                radius: Theme.radiusSmall
+                color: Theme.bgAlt
+
+                RowLayout {
+                    id: now
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 12
+
+                    Icon {
+                        text: Weather.icon
+                        color: Theme.accent
+                        size: 40
+                    }
+                    // uma descrição longa encolhe com "…"
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Text {
+                            text: Weather.temp + "°C"
+                            color: Theme.fgBright
+                            font.family: Theme.font
+                            font.pixelSize: Theme.textTitle + 6   // 24 no tamanho padrão; acompanha o tamanho do texto
+                            font.bold: true
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: Weather.desc
+                            color: Theme.fg
+                            font.family: Theme.font
+                            font.pixelSize: Theme.textBody
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: 1   // metade da linha
+                implicitHeight: stats.implicitHeight + 18
+                radius: Theme.radiusSmall
+                color: Theme.bgAlt
+
+                // ícone, nome e o valor encostado à direita
+                ColumnLayout {
+                    id: stats
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 5
+
+                    Repeater {
+                        model: [
+                            { icon: Icons.feelsLike, k: "Sensação", v: Weather.feels + "°" },
+                            { icon: Icons.humidity, k: "Umidade", v: Weather.humidity + "%" },
+                            { icon: Icons.wind, k: "Vento", v: Weather.wind + " km/h" }
+                        ]
+                        RowLayout {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Icon {
+                                text: modelData.icon
+                                color: Theme.accent
+                                size: Theme.fontSize + 1
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.k
+                                color: Theme.fgDim
+                                font.family: Theme.font
+                                font.pixelSize: Theme.textSmall
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: modelData.v
+                                color: Theme.fgBright
+                                font.family: Theme.font
+                                font.pixelSize: Theme.textSmall
+                                font.bold: true
+                            }
+                        }
                     }
                 }
             }
@@ -231,7 +266,10 @@ BarButton {
         Text {
             visible: Weather.error !== ""
             Layout.fillWidth: true
-            text: Weather.error
+            // com nova tentativa marcada, diz quando
+            text: Weather.error + (Weather.retryAt
+                ? " · nova tentativa às " + Weather.retryAt.toLocaleTimeString(Qt.locale(), Settings.data.use24h ? "HH:mm" : "h:mm AP")
+                : "")
             color: Theme.red
             font.family: Theme.font
             font.pixelSize: Theme.textSmall

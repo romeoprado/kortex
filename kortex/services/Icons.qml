@@ -22,6 +22,7 @@ Singleton {
     readonly property string disk: "hard_drive"
     readonly property string bluetooth: "bluetooth"
     readonly property string wifi: "wifi"
+    readonly property string wifiFind: "wifi_find"   // cabeçalho da lista de redes Wi-Fi
     readonly property string ethernet: "lan"
     readonly property string audio: "headphones"        // widget Som (barra e painel)
     readonly property string audioOff: "headset_off"    // widget Som no mudo
@@ -74,6 +75,9 @@ Singleton {
     readonly property string snow: "weather_snowy"
     readonly property string fog: "foggy"
     readonly property string rainChance: "water_drop"   // chance de chuva na previsão
+    readonly property string feelsLike: "thermostat"            // clima: sensação térmica
+    readonly property string humidity: "humidity_percentage"    // clima: umidade
+    readonly property string wind: "air"                        // clima: vento
     readonly property string brush: "brush"
     readonly property string image: "image"
     readonly property string download: "download"
@@ -126,6 +130,17 @@ Singleton {
     readonly property string focusWindow: "open_in_new"             // ir para a janela do aplicativo
     readonly property string sortUp: "arrow_upward"
     readonly property string sortDown: "arrow_downward"
+    // Mouse e Touchpad (Configurações)
+    readonly property string mouse: "mouse"
+    readonly property string touchpad: "touchpad_mouse"
+    // Painel Rápido (barra) e Tarefas
+    readonly property string quick: "widgets"
+    readonly property string nightLight: "nightlight"
+    readonly property string tasks: "checklist"
+    readonly property string alarm: "alarm"
+    readonly property string alarmOff: "alarm_off"
+    readonly property string taskOpen: "radio_button_unchecked"
+    readonly property string taskDone: "check_circle"
     // Tailscale (painel de rede)
     readonly property string tailscale: "vpn_lock"
     readonly property string computer: "desktop_windows"   // dispositivo da tailnet: computador ou servidor
