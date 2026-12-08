@@ -1,8 +1,15 @@
 /* Kortex: cores do tema na interface do Firefox. As cores vêm de kortex-colors.css (gerado a cada
    troca de tema). Só variáveis e regras simples: um seletor inválido derruba a regra inteira.
    Os nomes das variáveis seguem o Firefox 160 (os do chrome mudam de nome de vez em quando; para
-   conferir, extraia o omni.ja e procure o nome em tokens-shared.css e tab.tokens.css). */
+   conferir, extraia o omni.ja e procure o nome em tokens-shared.css e tab.tokens.css).
+   Vale com qualquer tema do Firefox (Sistema, Claro, Escuro): ele só escolhe o color-scheme da
+   interface, e o daqui ganha. Sem isso, com o Claro, a interface resolve light-dark() para o lado
+   claro e os textos saem escuros sobre os fundos escuros do Kortex. */
 @import "kortex-colors.css";
+
+/* O tema do Firefox põe o color-scheme também no body, nas barras e nos painéis (global-shared.css),
+   e o valor posto no próprio elemento vence o herdado da raiz */
+:root, body, toolbar, panel, menupopup { color-scheme: var(--kortex-scheme) !important; }
 
 :root {
   /* O esquema (claro ou escuro) tem de ser o do tema do Kortex e precisa do !important: sem ele o
@@ -20,6 +27,7 @@
   --toolbox-text-color-inactive: var(--kortex-fg) !important;
   --toolbar-background-color: var(--kortex-bg-alt) !important;
   --toolbar-text-color: var(--kortex-fg) !important;
+  --lwt-text-color: var(--kortex-fg) !important;
   --toolbarbutton-icon-fill: var(--kortex-fg) !important;
   --toolbarbutton-icon-fill-attention: var(--kortex-accent) !important;
   --toolbarbutton-background-color-hover: color-mix(in srgb, var(--kortex-fg) 14%, transparent) !important;

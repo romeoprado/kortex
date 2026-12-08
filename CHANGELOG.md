@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## Não lançado
+
+**Correções**
+
+- Com um tema escuro, o Firefox pedia o modo escuro aos sites, que mudavam de visual (o Kortex põe o sistema no escuro, e o Firefox repassava isso). Agora o `firefox-setup.sh` grava no `user.js` `layout.css.prefers-color-scheme.content-override` = `1`: o tema vale só para a interface e as páginas internas, e os sites ficam com a aparência clara. Os perfis já configurados recebem a preferência sozinhos, na próxima troca de tema ou no próximo início do shell; uma linha sua no `user.js` para essa preferência é respeitada.
+- Com o tema *Claro* do Firefox, os títulos das abas saíam escuros sobre o fundo escuro do Kortex: o tema do Firefox escolhia o `color-scheme` da interface, e o `kortex-chrome.css` não o forçava. Agora a interface fica igual com o tema *Sistema*, *Claro* ou *Escuro* do Firefox. O `firefox-setup.sh --auto` também passa a atualizar os `kortex-*.css` dos perfis já configurados, para correções como esta chegarem a eles.
+
 ## 0.4 — 2026-12-07
 
 **Novidades**

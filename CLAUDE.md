@@ -98,4 +98,15 @@ O que ele **não** pega: erros de tipo, propriedades inexistentes, bindings queb
 
 **Novo script.** Em `kortex/scripts/`, com shebang, cabeçalho de uso e códigos de saída e `chmod +x`. O shell chama com `["bash", Settings.scripts + "/x.sh", …]`. Se ele grava arquivos, acrescente uma checagem na fumaça de `dev/verificar.sh` e use variáveis de teste como as que já existem (`KORTEX_GNOME_NO_GSETTINGS`, `KORTEX_SDDM_THEME_DIR`, `KORTEX_SDDM_ROOT`).
 
-**Fechar uma versão.** Troque a versão nos lugares listados em *Convenções*, escreva a seção no `CHANGELOG.md` (Novidades, Mudanças, Correções), copie o README para `kortex/README.md` e rode `bash dev/verificar.sh`.
+**Fechar uma versão.** Troque a versão nos lugares listados em *Convenções*, escreva a seção no `CHANGELOG.md` (Novidades, Mudanças, Correções), copie o README para `kortex/README.md` e rode `bash dev/verificar.sh`. O que entra entre uma versão e outra fica na seção `## Não lançado`, no topo do `CHANGELOG.md`, que ao fechar a versão vira `## 0.X — AAAA-MM-DD`. Depois que o PR da versão for mesclado no `main`, falta a tag e a release (a 0.3 ficou sem as duas e só foi marcada depois):
+
+```bash
+git checkout main && git pull
+git tag -a v0.X -m "Kortex 0.X" && git push origin v0.X
+# o pacote leva tudo menos o CHANGELOG.md e o .gitignore, dentro de uma pasta kortex/
+git archive --format=tar.gz --prefix=kortex/ -o /tmp/kortex.tar.gz HEAD \
+    $(git ls-tree -r --name-only HEAD | grep -vxE 'CHANGELOG.md|\.gitignore')
+gh release create v0.X /tmp/kortex.tar.gz --title "Kortex 0.X" --notes-file notas.md --verify-tag --latest
+```
+
+As notas seguem as releases anteriores: um parágrafo de abertura, a instalação (`tar xzf kortex.tar.gz`, `cd kortex`, `./arch-setup.sh`) com o link para o README, a seção da versão copiada do `CHANGELOG.md` e `Licença: GPL-3.0.` no fim. Por fim, apague o branch da versão (o GitHub e o local).
